@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>決算ウォッチ＋</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131f31;--panel2:#1a2940;--line:#2b3b53;--txt:#eef4ff;--muted:#9aabc2;--blue:#6aa9ff;--green:#39c99a;--red:#ff737d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 14px calc(25px + env(safe-area-inset-bottom));max-width:850px;margin:auto}
+header{padding:18px 2px 12px}h1{font-size:23px;margin:0 0 5px}header p,.muted{color:var(--muted)}header p{font-size:12px;margin:0}
+nav{display:flex;gap:7px;overflow:auto;padding:8px 0 14px;position:sticky;top:0;background:var(--bg);z-index:3}
+button{border:1px solid var(--line);background:var(--panel);color:var(--txt);border-radius:11px;padding:10px 12px;font-size:14px;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+nav button.active,.primary{background:#24528a;border-color:#397ac4}
+section{display:none}section.active{display:block}.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.small{font-size:12px}.notice{font-size:12px;color:var(--muted);line-height:1.6}.big{font-size:23px;font-weight:700}.positive{color:var(--green)}.negative{color:var(--red)}
+.monthbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.monthbar strong{font-size:18px}.monthbar button{width:42px;height:40px;font-size:20px}
+.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.dow{text-align:center;color:var(--muted);font-size:11px;padding:5px 0}
+.day{min-height:54px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--txt);padding:5px 2px;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.day.empty{visibility:hidden}.day.selected{outline:2px solid var(--blue);background:#203d60}.dot{width:5px;height:5px;border-radius:50%;background:#ffc45c}
+input,select{background:var(--panel2);border:1px solid var(--line);border-radius:10px;color:var(--txt);padding:11px;font-size:15px;min-width:0;width:100%}
+label{display:block;font-size:12px;color:var(--muted);margin:8px 0 5px}.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.stock{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.stock:first-child{border-top:0}.stock strong{display:block}.meta{font-size:12px;color:var(--muted);margin-top:3px}.pill{font-size:11px;color:#c9ddff;background:#203b5d;padding:4px 7px;border-radius:20px}
+.actions{display:flex;gap:6px}.actions button{padding:8px}.metric{display:grid;grid-template-columns:1fr 1fr;gap:8px}.metric>div{background:var(--panel2);padding:12px;border-radius:12px}
+dialog{background:var(--panel);color:var(--txt);border:1px solid var(--line);border-radius:18px;width:calc(100% - 28px);max-width:460px}dialog::backdrop{background:#000a}
+@media(min-width:650px){.day{min-height:68px}}
+</style></head><body>
+<header><h1>📈 決算ウォッチ＋</h1><p>決算・時間外取引・お気に入りをまとめて確認</p></header>
+<nav><button class="active" data-tab="home">ホーム</button><button data-tab="calendar">決算カレンダー</button><button data-tab="after">時間外取引</button><button data-tab="favorites">お気に入り</button><button data-tab="tools">投資ツール</button></nav>
+<section id="home" class="active">
+<div class="card"><div class="row"><b>マーケット概況</b><span class="pill">実データ未接続</span></div><div class="metric" style="margin-top:10px"><div><span class="small muted">日経平均</span><div class="big">—</div><span class="small muted">株価データ未接続</span></div><div><span class="small muted">NASDAQ</span><div class="big">—</div><span class="small muted">株価データ未接続</span></div></div></div>
+<div class="card"><div class="row"><b>登録済みの決算予定</b><button onclick="go('calendar')">カレンダーへ</button></div><div id="homeList"></div></div>
+<div class="card"><b>データについて</b><p class="notice">この版は操作確認用の試作品です。決算日・株価・ニュース・PTS・米国時間外価格は実データ未接続です。架空の株価を実際の相場として表示しません。</p></div></section>
+<section id="calendar"><div class="card"><div class="monthbar"><button id="prev">‹</button><strong id="month"></strong><button id="next">›</button></div><div class="calendar" id="grid"></div><div class="controls"><select id="market"><option value="all">すべての市場</option><option value="JP">日本株</option><option value="US">米国株</option></select><input id="query" placeholder="銘柄名・コードで検索"></div><div class="row"><b id="daytitle"></b><span class="small muted" id="count"></span></div><div id="daylist"></div></div></section>
+<section id="after"><div class="card"><b>時間外取引モニター</b><p class="notice">PTS・米国プレマーケット・アフターマーケットを追跡する画面です。実際の株価・出来高はデータ提供元との接続後に表示します。</p><div class="controls"><select id="afterMarket"><option value="all">すべて</option><option value="JP">日本株 PTS</option><option value="US">米国株</option></select><select id="afterType"><option value="all">すべての時間帯</option><option value="pts">PTS</option><option value="pre">プレマーケット</option><option value="post">アフターマーケット</option></select></div><div id="afterList"></div></div></section>
+<section id="favorites"><div class="card"><b>お気に入り銘柄</b><p class="notice">☆を押すと登録できます。登録内容はこのブラウザ内に保存されます。</p><div id="favlist"></div></div></section>
+<section id="tools"><div class="card"><b>平均取得単価計算</b><label>現在の保有株数</label><input id="s1" type="number" inputmode="decimal" placeholder="100"><label>現在の平均取得単価（円）</label><input id="p1" type="number" inputmode="decimal" placeholder="2500"><label>追加購入株数</label><input id="s2" type="number" inputmode="decimal" placeholder="40"><label>追加購入単価（円）</label><input id="p2" type="number" inputmode="decimal" placeholder="2200"><button class="primary" style="width:100%;margin-top:12px" id="avg">計算する</button><p class="big" id="avgout"></p></div>
+<div class="card"><b>損益計算</b><label>保有株数</label><input id="ps" type="number" inputmode="decimal"><label>取得単価（円）</label><input id="pc" type="number" inputmode="decimal"><label>現在株価（円）</label><input id="pn" type="number" inputmode="decimal"><button class="primary" style="width:100%;margin-top:12px" id="pl">計算する</button><p class="big" id="plout"></p></div></section>
+<dialog id="detail"><button id="close" style="float:right">閉じる</button><div id="detailbody"></div></dialog>
+<script>
+const stocks=[
+{date:"2026-12-07",name:"トヨタ自動車",code:"7203",market:"JP",time:"引け後"},
+{date:"2026-12-08",name:"ソニーグループ",code:"6758",market:"JP",time:"引け後"},
+{date:"2026-12-09",name:"任天堂",code:"7974",market:"JP",time:"未定"},
+{date:"2026-12-10",name:"Oracle",code:"ORCL",market:"US",time:"引け後"},
+{date:"2026-12-11",name:"Adobe",code:"ADBE",market:"US",time:"引け後"},
+{date:"2026-12-14",name:"三菱UFJ",code:"8306",market:"JP",time:"未定"},
+{date:"2026-12-15",name:"Microsoft",code:"MSFT",market:"US",time:"引け後"},
+{date:"2026-12-17",name:"Nike",code:"NKE",market:"US",time:"引け後"}];
+let monthDate=new Date(2026,11,1),selected="2026-12-07",favorites=JSON.parse(localStorage.getItem("kw5_favorites")||"[]");
+const $=id=>document.getElementById(id), dateKey=(y,m,d)=>`${y}-${String(m+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+function go(id){document.querySelectorAll("section").forEach(s=>s.classList.toggle("active",s.id===id));document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.tab===id));if(id==="favorites")renderFavorites();window.scrollTo(0,0)}
+document.querySelectorAll("nav button").forEach(b=>b.addEventListener("click",()=>go(b.dataset.tab)));
+function stockRow(x){return `<div class="stock"><div><strong>${x.name} <span class="pill">${x.market==="JP"?"日本株":"米国株"}</span></strong><div class="meta">${x.code} ・ ${x.date} ・ ${x.time}</div></div><div class="actions"><button data-detail="${x.code}">詳細</button><button data-favorite="${x.code}">${favorites.includes(x.code)?"★":"☆"}</button></div></div>`}
+function bindRows(){document.querySelectorAll("[data-detail]").forEach(b=>b.onclick=()=>{const x=stocks.find(s=>s.code===b.dataset.detail);$("detailbody").innerHTML=`<h2>${x.name}</h2><p>${x.code} ・ ${x.date} ・ ${x.time}</p><p class="notice">EPS・売上高・市場予想・決算後株価の実データは未接続です。</p>`;$("detail").showModal()});document.querySelectorAll("[data-favorite]").forEach(b=>b.onclick=()=>{const c=b.dataset.favorite;favorites=favorites.includes(c)?favorites.filter(v=>v!==c):[...favorites,c];localStorage.setItem("kw5_favorites",JSON.stringify(favorites));renderCalendar();renderFavorites();$("homeList").innerHTML=stocks.slice(0,4).map(stockRow).join("");bindRows()})}
+function renderDay(){const market=$("market").value,q=$("query").value.trim().toLowerCase();const a=stocks.filter(x=>x.date===selected&&(market==="all"||x.market===market)&&(!q||x.name.toLowerCase().includes(q)||x.code.toLowerCase().includes(q)));$("daytitle").textContent=selected+" の決算";$("count").textContent=a.length+"件";$("daylist").innerHTML=a.length?a.map(stockRow).join(""):'<p class="notice">この日の登録済み決算はありません。</p>';bindRows()}
+function renderCalendar(){const y=monthDate.getFullYear(),m=monthDate.getMonth(),first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();$("month").textContent=`${y}年${m+1}月`;let out=["日","月","火","水","木","金","土"].map(d=>`<div class="dow">${d}</div>`).join("");for(let i=0;i<first;i++)out+='<div class="day empty"></div>';for(let d=1;d<=days;d++){const k=dateKey(y,m,d),has=stocks.some(x=>x.date===k);out+=`<button class="day ${selected===k?"selected":""}" data-date="${k}">${d}${has?'<span class="dot"></span>':""}</button>`}$("grid").innerHTML=out;renderDay()}
+$("grid").addEventListener("click",e=>{const b=e.target.closest("[data-date]");if(!b)return;selected=b.dataset.date;renderCalendar()});
+$("prev").onclick=()=>{monthDate=new Date(monthDate.getFullYear(),monthDate.getMonth()-1,1);renderCalendar()};$("next").onclick=()=>{monthDate=new Date(monthDate.getFullYear(),monthDate.getMonth()+1,1);renderCalendar()};
+$("market").onchange=renderDay;$("query").oninput=renderDay;$("close").onclick=()=>$("detail").close();
+function renderFavorites(){const a=stocks.filter(x=>favorites.includes(x.code));$("favlist").innerHTML=a.length?a.map(stockRow).join(""):'<p class="notice">まだお気に入りはありません。カレンダーから☆を押して追加できます。</p>';bindRows()}
+function renderAfter(){let m=$("afterMarket").value,t=$("afterType").value;let a=[];if((m==="all"||m==="JP")&&(t==="all"||t==="pts"))a.push("日本株 PTS");if((m==="all"||m==="US")&&(t==="all"||t==="pre"))a.push("米国株 プレマーケット");if((m==="all"||m==="US")&&(t==="all"||t==="post"))a.push("米国株 アフターマーケット");$("afterList").innerHTML=a.map(v=>`<div class="stock"><div><strong>${v}</strong><div class="meta">株価・前日比・出来高：実データ未接続</div></div><span class="pill">未接続</span></div>`).join("")}
+$("afterMarket").onchange=renderAfter;$("afterType").onchange=renderAfter;
+$("avg").onclick=()=>{const a=+$("s1").value,b=+$("p1").value,c=+$("s2").value,d=+$("p2").value;if(a<0||c<0||a+c<=0){$("avgout").textContent="正しい数値を入力してね";return}$("avgout").textContent="平均 "+((a*b+c*d)/(a+c)).toLocaleString("ja-JP",{maximumFractionDigits:2})+" 円"};
+$("pl").onclick=()=>{const a=+$("ps").value,b=+$("pc").value,c=+$("pn").value;if(a<=0||b<=0||c<=0){$("plout").textContent="数値を入力してね";return}const v=(c-b)*a;$("plout").textContent=(v>=0?"+":"")+v.toLocaleString("ja-JP")+" 円";$("plout").className="big "+(v>=0?"positive":"negative")};
+$("homeList").innerHTML=stocks.slice(0,4).map(stockRow).join("");bindRows();renderCalendar();renderAfter();renderFavorites();
+</script></body></html>
